@@ -1,0 +1,94 @@
+{
+  "user_profiles": [
+    {
+      "user_id": "user123",
+      "user_type": "VIP客户",
+      "preferred_style": "friendly",
+      "order_count": 15,
+      "vip_level": "黄金",
+      "order_id": "20240520",
+      "preferences": {
+        "communication_style": "亲切友好",
+        "response_speed": "快速",
+        "detail_level": "详细"
+      },
+      "history": [
+        {
+          "date": "2024-05-15",
+          "interaction": "咨询退换货政策",
+          "satisfaction": "满意"
+        },
+        {
+          "date": "2024-05-10", 
+          "interaction": "查询物流信息",
+          "satisfaction": "满意"
+        }
+      ]
+    },
+    {
+      "user_id": "user456",
+      "user_type": "新客户",
+      "preferred_style": "formal",
+      "order_count": 2,
+      "vip_level": "普通",
+      "order_id": "20240521",
+      "preferences": {
+        "communication_style": "正式专业",
+        "response_speed": "正常",
+        "detail_level": "适中"
+      },
+      "history": [
+        {
+          "date": "2024-05-20",
+          "interaction": "首次购买咨询",
+          "satisfaction": "满意"
+        }
+      ]
+    },
+    {
+      "user_id": "user789",
+      "user_type": "技术客户",
+      "preferred_style": "technical",
+      "order_count": 8,
+      "vip_level": "白银",
+      "order_id": "20240522",
+      "preferences": {
+        "communication_style": "技术详细",
+        "response_speed": "快速",
+        "detail_level": "非常详细"
+      },
+      "history": [
+        {
+          "date": "2024-05-18",
+          "interaction": "询问技术参数",
+          "satisfaction": "满意"
+        },
+        {
+          "date": "2024-05-12",
+          "interaction": "投诉物流延迟",
+          "satisfaction": "一般"
+        }
+      ]
+    },
+    {
+      "user_id": "user101",
+      "user_type": "普通客户",
+      "preferred_style": "casual",
+      "order_count": 5,
+      "vip_level": "普通",
+      "order_id": "20240523",
+      "preferences": {
+        "communication_style": "轻松随意",
+        "response_speed": "正常",
+        "detail_level": "简单"
+      },
+      "history": [
+        {
+          "date": "2024-05-19",
+          "interaction": "询问优惠活动",
+          "satisfaction": "满意"
+        }
+      ]
+    }
+  ]
+} 

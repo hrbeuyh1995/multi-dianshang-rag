@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商客服RAG系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.bot .message-content {
+            background: #f1f3f4;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.bot .message-content p {
+            margin: 0 0 10px 0;
+            line-height: 1.6;
+        }
+
+        .message.bot .message-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message.bot .message-content strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .message.bot .message-content ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .message.bot .message-content li {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+
+        .message.bot .message-content li:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-time {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .chat-input {
+            padding: 20px;
+            border-top: 1px solid #e9ecef;
+            background: white;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input input:focus {
+            border-color: #667eea;
+        }
+
+        .chat-input button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .chat-input button:hover {
+            transform: translateY(-2px);
+        }
+
+        .chat-input button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .user-selector {
+            margin-bottom: 20px;
+        }
+
+        .user-selector label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .user-selector select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .user-selector select:focus {
+            border-color: #667eea;
+        }
+
+        .system-status {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .status-value {
+            color: #333;
+        }
+
+        .status-value.online {
+            color: #28a745;
+        }
+
+        .status-value.offline {
+            color: #dc3545;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .details-panel {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            margin-top: 20px;
+        }
+
+        .details-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .detail-item {
+            margin-bottom: 10px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .toggle-details {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-top: 10px;
+        }
+
+        .toggle-details:hover {
+            color: #764ba2;
+        }
+
+        .example-queries {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .example-queries h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .example-query {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .example-query:hover {
+            background: #e9ecef;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>电商客服RAG系统</h1>
+            <p>基于Qwen模型的智能客服，支持多模态检索、动态记忆、个性化回复</p>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="user-selector">
+                    <label for="userSelect">选择用户类型：</label>
+                    <select id="userSelect">
+                        <option value="user123">VIP客户 (友好风格)</option>
+                        <option value="user456">新客户 (正式风格)</option>
+                        <option value="user789">技术客户 (专业风格)</option>
+                        <option value="user101">普通客户 (随意风格)</option>
+                    </select>
+                </div>
+
+                <div class="system-status">
+                    <h3>系统状态</h3>
+                    <div class="status-item">
+                        <span class="status-label">状态：</span>
+                        <span class="status-value" id="systemStatus">检查中...</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">设备：</span>
+                        <span class="status-value" id="deviceInfo">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">用户数：</span>
+                        <span class="status-value" id="userCount">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">记忆状态：</span>
+                        <span class="status-value" id="memoryStatus">-</span>
+                    </div>
+                </div>
+
+                <div class="example-queries">
+                    <h3>示例问题</h3>
+                    <div class="example-query" onclick="setQuery('我同时买的衣服和鞋子为什么只收到鞋子？')">
+                        我同时买的衣服和鞋子为什么只收到鞋子？
+                    </div>
+                    <div class="example-query" onclick="setQuery('我的订单什么时候发货？')">
+                        我的订单什么时候发货？
+                    </div>
+                    <div class="example-query" onclick="setQuery('退货政策是什么？')">
+                        退货政策是什么？
+                    </div>
+                    <div class="example-query" onclick="setQuery('商品有质量问题怎么办？')">
+                        商品有质量问题怎么办？
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-area">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot">
+                        <div class="message-content">
+                            您好！我是智能电商客服助手，很高兴为您服务。请问有什么可以帮助您的吗？
+                            <div class="message-time">现在</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>正在思考中，请稍候...</div>
+                </div>
+
+                <div class="chat-input">
+                    <div class="input-group">
+                        <input type="text" id="queryInput" placeholder="请输入您的问题..." onkeypress="handleKeyPress(event)">
+                        <button onclick="sendQuery()" id="sendButton">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDetails = null;
+
+        // 页面加载时检查系统状态
+        window.onload = function() {
+            checkSystemStatus();
+        };
+
+        // 检查系统状态
+        async function checkSystemStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                if (data.status === 'running') {
+                    document.getElementById('systemStatus').textContent = '在线';
+                    document.getElementById('systemStatus').className = 'status-value online';
+                    document.getElementById('deviceInfo').textContent = data.device;
+                    document.getElementById('userCount').textContent = data.user_count;
+                    document.getElementById('memoryStatus').textContent = data.memory_summary;
+                } else {
+                    document.getElementById('systemStatus').textContent = '离线';
+                    document.getElementById('systemStatus').className = 'status-value offline';
+                }
+            } catch (error) {
+                document.getElementById('systemStatus').textContent = '连接失败';
+                document.getElementById('systemStatus').className = 'status-value offline';
+            }
+        }
+
+        // 设置查询内容
+        function setQuery(query) {
+            document.getElementById('queryInput').value = query;
+        }
+
+        // 处理回车键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendQuery();
+            }
+        }
+
+        // 发送查询
+        async function sendQuery() {
+            const queryInput = document.getElementById('queryInput');
+            const query = queryInput.value.trim();
+            
+            if (!query) {
+                alert('请输入问题内容');
+                return;
+            }
+
+            const userSelect = document.getElementById('userSelect');
+            const userId = userSelect.value;
+
+            // 显示用户消息
+            addMessage(query, 'user');
+            queryInput.value = '';
+
+            // 显示加载状态
+            showLoading(true);
+
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        user_id: userId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    addMessage('抱歉，处理您的问题时出现了错误：' + data.error, 'bot');
+                } else {
+                    // 显示机器人回复
+                    addMessage(data.response, 'bot', data);
+                }
+
+                // 更新系统状态
+                checkSystemStatus();
+
+            } catch (error) {
+                addMessage('抱歉，网络连接出现问题，请稍后重试。', 'bot');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 添加消息到聊天区域
+        function addMessage(content, type, details = null) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            // 格式化消息内容
+            if (type === 'bot') {
+                messageContent.innerHTML = formatMessage(content);
+            } else {
+                messageContent.innerHTML = content;
+            }
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString();
+
+            messageContent.appendChild(timeDiv);
+
+            // 如果有详细信息，添加详情面板
+            if (details && type === 'bot') {
+                const detailsPanel = createDetailsPanel(details);
+                messageContent.appendChild(detailsPanel);
+            }
+
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+
+            // 滚动到底部
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 创建详情面板
+        function createDetailsPanel(details) {
+            const panel = document.createElement('div');
+            panel.className = 'details-panel';
+            panel.style.display = 'none';
+
+            let html = '<h3>处理详情</h3>';
+            
+            if (details.user_profile) {
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-label">用户画像：</div>
+                        <div class="detail-value">${JSON.stringify(details.user_profile, null, 2)}</div>
+                    </div>
+                `;
+            }
+
+            if (details.analysis_steps) {
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-label">分析步骤：</div>
+                        <div class="detail-value">${details.analysis_steps.join('\n')}</div>
+                    </div>
+                `;
+            }
+
+            if (details.system_data) {
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-label">系统数据：</div>
+                        <div class="detail-value">${details.system_data}</div>
+                    </div>
+                `;
+            }
+
+            if (details.retrieved_docs && details.retrieved_docs.length > 0) {
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-label">检索文档：</div>
+                        <div class="detail-value">${JSON.stringify(details.retrieved_docs, null, 2)}</div>
+                    </div>
+                `;
+            }
+
+            if (details.memory_summary) {
+                html += `
+                    <div class="detail-item">
+                        <div class="detail-label">记忆状态：</div>
+                        <div class="detail-value">${details.memory_summary}</div>
+                    </div>
+                `;
+            }
+
+            html += '<button class="toggle-details" onclick="toggleDetails(this)">显示/隐藏详情</button>';
+            
+            panel.innerHTML = html;
+            return panel;
+        }
+
+        // 格式化消息内容
+        function formatMessage(content) {
+            // 处理加粗文本
+            content = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // 处理换行
+            content = content.replace(/\n/g, '<br>');
+            
+            // 处理项目符号列表
+            content = content.replace(/^[-•]\s*(.*?)$/gm, '<li>$1</li>');
+            content = content.replace(/(<li>.*?<\/li>)/s, '<ul>$1</ul>');
+            
+            // 处理数字列表
+            content = content.replace(/^\d+\.\s*(.*?)$/gm, '<li>$1</li>');
+            
+            // 处理段落
+            content = content.replace(/(<br><br>)/g, '</p><p>');
+            content = '<p>' + content + '</p>';
+            
+            return content;
+        }
+
+        // 切换详情显示
+        function toggleDetails(button) {
+            const panel = button.parentElement;
+            const isVisible = panel.style.display !== 'none';
+            panel.style.display = isVisible ? 'none' : 'block';
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            const sendButton = document.getElementById('sendButton');
+            
+            if (show) {
+                loading.classList.add('show');
+                sendButton.disabled = true;
+                sendButton.textContent = '处理中...';
+            } else {
+                loading.classList.remove('show');
+                sendButton.disabled = false;
+                sendButton.textContent = '发送';
+            }
+        }
+    </script>
+</body>
+</html> 
